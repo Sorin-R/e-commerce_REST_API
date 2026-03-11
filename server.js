@@ -255,6 +255,22 @@ app.post("/login", (req, res, next) => {
   })(req, res, next);
 });
 
+// this middleware checks both login and admin role for product write routes
+function requireProductAdmin(req, res, next) {
+  // user must be logged in first
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ message: "Not logged in" });
+  }
+
+  // only admin can create/update/delete products
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ message: "Forbidden: admin only" });
+  }
+
+  // everything ok, continue to route
+  return next();
+}
+
 // route to check current logged-in user
 app.get("/me", (req, res) => {
   if (!req.isAuthenticated()) {
@@ -354,7 +370,8 @@ app.get("/products/:productId", async (req, res) => {
 });
 
 // create a product
-app.post("/products", async (req, res) => {
+app.post("/products", requireProductAdmin, async (req, res) => {
+
   try {
     const { name, description, price, stockQty, imageUrl, isActive, categoryId } = req.body;
 
@@ -407,7 +424,8 @@ app.post("/products", async (req, res) => {
 });
 
 // update a product (partial update allowed)
-app.put("/products/:productId", async (req, res) => {
+app.put("/products/:productId", requireProductAdmin, async (req, res) => {
+
   try {
     const productId = toPositiveInt(req.params.productId);
 
@@ -503,7 +521,8 @@ app.put("/products/:productId", async (req, res) => {
 });
 
 // delete a product
-app.delete("/products/:productId", async (req, res) => {
+app.delete("/products/:productId", requireProductAdmin, async (req, res) => {
+
   try {
     const productId = toPositiveInt(req.params.productId);
 
