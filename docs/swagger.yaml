@@ -1,0 +1,454 @@
+openapi: 3.0.3 # swagger version i am using
+
+info:
+  title: E-commerce REST API # name shown in swagger page
+  version: 1.0.0 # my api version
+  description: simple docs for my ecommerce api project # short text about this api
+
+servers:
+  - url: http://localhost:3000 # local server where api runs
+
+tags:
+  - name: Auth # login/register routes
+  - name: Users # user account routes
+  - name: Products # product routes
+  - name: Cart # cart and checkout routes
+  - name: Orders # order history routes
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey # using cookie session auth
+      in: cookie
+      name: connect.sid # session cookie name from express-session
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 2
+        first_name:
+          type: string
+          example: Sorin
+        last_name:
+          type: string
+          example: Rotaru
+        email:
+          type: string
+          example: sorin@example.com
+        role:
+          type: string
+          example: customer
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: T-Shirt
+        description:
+          type: string
+          example: Cotton T-shirt
+        price:
+          type: number
+          format: float
+          example: 19.99
+        stock_qty:
+          type: integer
+          example: 30
+        image_url:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
+          example: true
+        category_id:
+          type: integer
+          nullable: true
+
+paths:
+  /register:
+    post:
+      tags: [Auth]
+      summary: register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [firstName, lastName, email, password]
+              properties:
+                firstName:
+                  type: string
+                lastName:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "201":
+          description: user created
+        "400":
+          description: missing or bad fields
+        "409":
+          description: user already exists
+
+  /login:
+    post:
+      tags: [Auth]
+      summary: login with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "200":
+          description: login success and cookie is set
+        "401":
+          description: wrong email or password
+
+  /me:
+    get:
+      tags: [Auth]
+      summary: get current logged in user
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: user data
+        "401":
+          description: not logged in
+
+  /logout:
+    post:
+      tags: [Auth]
+      summary: logout current user
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: logout success
+
+  /users:
+    get:
+      tags: [Users]
+      summary: get all users (admin only)
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: list of users
+        "401":
+          description: not logged in
+        "403":
+          description: not allowed
+
+  /users/{userId}:
+    get:
+      tags: [Users]
+      summary: get one user (self or admin)
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: user found
+        "403":
+          description: not allowed
+        "404":
+          description: user not found
+
+    put:
+      tags: [Users]
+      summary: update one user (self or admin)
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstName:
+                  type: string
+                lastName:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+                role:
+                  type: string
+                  enum: [customer, admin]
+      responses:
+        "200":
+          description: user updated
+        "400":
+          description: bad input
+        "403":
+          description: not allowed
+
+  /products:
+    get:
+      tags: [Products]
+      summary: get all products (can filter by category)
+      parameters:
+        - in: query
+          name: category
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: products list
+
+    post:
+      tags: [Products]
+      summary: create a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, price]
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                price:
+                  type: number
+                stockQty:
+                  type: integer
+                imageUrl:
+                  type: string
+                isActive:
+                  type: boolean
+                categoryId:
+                  type: integer
+                  nullable: true
+      responses:
+        "201":
+          description: product created
+        "400":
+          description: bad input
+
+  /products/{productId}:
+    get:
+      tags: [Products]
+      summary: get one product by id
+      parameters:
+        - in: path
+          name: productId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: product found
+        "404":
+          description: product not found
+
+    put:
+      tags: [Products]
+      summary: update one product
+      parameters:
+        - in: path
+          name: productId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                price:
+                  type: number
+                stockQty:
+                  type: integer
+                imageUrl:
+                  type: string
+                isActive:
+                  type: boolean
+                categoryId:
+                  type: integer
+                  nullable: true
+      responses:
+        "200":
+          description: product updated
+
+    delete:
+      tags: [Products]
+      summary: delete one product
+      parameters:
+        - in: path
+          name: productId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: product deleted
+        "404":
+          description: product not found
+
+  /cart:
+    post:
+      tags: [Cart]
+      summary: create cart for logged in user
+      security:
+        - cookieAuth: []
+      responses:
+        "201":
+          description: cart created
+
+  /cart/{cartId}:
+    post:
+      tags: [Cart]
+      summary: add product to cart
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: cartId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, quantity]
+              properties:
+                productId:
+                  type: integer
+                quantity:
+                  type: integer
+      responses:
+        "200":
+          description: cart updated
+
+    get:
+      tags: [Cart]
+      summary: get cart with items
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: cartId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: cart details
+
+  /cart/{cartId}/checkout:
+    post:
+      tags: [Cart]
+      summary: checkout cart and create order
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: cartId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shippingAddress, paymentDetails]
+              properties:
+                shippingAddress:
+                  type: string
+                paymentDetails:
+                  type: object
+                  properties:
+                    cardNumber:
+                      type: string
+                    cardName:
+                      type: string
+                    expMonth:
+                      type: integer
+                    expYear:
+                      type: integer
+                    cvc:
+                      type: string
+      responses:
+        "201":
+          description: checkout success
+        "400":
+          description: bad input or bad cart
+        "402":
+          description: payment failed
+
+  /orders:
+    get:
+      tags: [Orders]
+      summary: get orders (my orders, or all if admin)
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: orders list
+
+  /orders/{orderId}:
+    get:
+      tags: [Orders]
+      summary: get one order with items
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: order details
+        "403":
+          description: not allowed
+        "404":
+          description: order not found
