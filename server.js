@@ -1,22 +1,38 @@
-// i need express to make my server
 const express = require("express");
+const db = require("./db");
 
-// this creates the app
 const app = express();
-
-// server port (if no env port, use 3000)
 const PORT = process.env.PORT || 3000;
 
-// this lets my app read JSON from requests
+// read JSON body from requests
 app.use(express.json());
 
-// test route so i can see if server works
+// basic test route
 app.get("/", (req, res) => {
-  // send simple message back
   res.send("E-commerce API is running");
 });
 
-// start server and show message in terminal
+// database connection test route
+app.get("/db-test", async (req, res) => {
+  try {
+    // run simple SQL query
+    const result = await db.query("SELECT NOW() AS server_time");
+
+    // send back DB server time
+    res.json({
+      ok: true,
+      time: result.rows[0].server_time,
+    });
+  } catch (error) {
+    // return error if DB fails
+    res.status(500).json({
+      ok: false,
+      message: "Database connection failed",
+      error: error.message,
+    });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
